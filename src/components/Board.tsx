@@ -29,7 +29,6 @@ export function Board({ board, title, onCellClick, disabled }: BoardProps) {
         {title}
       </h2>
 
-      {/* Белая подложка — чтобы тетрадь не просвечивала через поле */}
       <div className="bg-white rounded-lg p-3 shadow-[0_0_0_2px_rgba(30,58,138,0.9)]">
         {/* Верхняя шапка с цифрами */}
         <div className={`flex ${GAP} mb-1`}>
@@ -56,6 +55,8 @@ export function Board({ board, title, onCellClick, disabled }: BoardProps) {
               row.map((cell, x) => (
                 <Cell
                   key={`${x}-${y}`}
+                  x={x} // <--- ДОБАВИЛИ
+                  y={y} // <--- ДОБАВИЛИ
                   state={cell.state}
                   shipSize={cell.shipSize}
                   shipEdges={cell.shipEdges}

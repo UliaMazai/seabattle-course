@@ -1,7 +1,7 @@
 import type { Board, Ship, Orientation, CellState, ShotResult } from "../types";
 import { BOARD_SIZE, FLEET } from "./constants";
 
-// Создание пустого поля
+// Создание пустого поля (ОСТАВЛЯЕМ ТОЛЬКО ОДИН РАЗ)
 export function createEmptyBoard(): Board {
   return Array.from({ length: BOARD_SIZE }, (_, y) =>
     Array.from({ length: BOARD_SIZE }, (_, x) => ({
@@ -13,23 +13,20 @@ export function createEmptyBoard(): Board {
 }
 
 // Проверка: можно ли поставить корабль
-function canPlaceShip(
+export function canPlaceShip(
   board: Board,
   x: number,
   y: number,
   size: number,
   orientation: Orientation
 ): boolean {
-  // 1. Проверка границ
   if (orientation === "horizontal" && x + size > BOARD_SIZE) return false;
   if (orientation === "vertical" && y + size > BOARD_SIZE) return false;
 
-  // 2. Проверка клеток корабля и клеток вокруг него (правило касания)
   for (let i = 0; i < size; i++) {
     const cx = orientation === "horizontal" ? x + i : x;
     const cy = orientation === "vertical" ? y + i : y;
 
-    // Проверка квадрат 3×3 вокруг клетки корабля
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
         const nx = cx + dx;
@@ -42,7 +39,7 @@ function canPlaceShip(
   return true;
 }
 
-// Поставить корабль на поле
+// Поставить корабль на поле (внутренняя функция)
 function placeShip(
   board: Board,
   x: number,
@@ -61,7 +58,6 @@ function placeShip(
     board[cy][cx].shipSize = size;
     board[cy][cx].shipOrientation = orientation;
 
-    // Определяем края (какие стороны — край корабля)
     const isFirst = i === 0;
     const isLast = i === size - 1;
 
@@ -88,7 +84,6 @@ function tryPlaceFleet(): { board: Board; ships: Ship[] } | null {
     const shipId = `ship-${i}`;
     let placed = false;
 
-    // 100 попыток на каждый корабль
     for (let attempt = 0; attempt < 100 && !placed; attempt++) {
       const orientation: Orientation =
         Math.random() < 0.5 ? "horizontal" : "vertical";
@@ -101,7 +96,6 @@ function tryPlaceFleet(): { board: Board; ships: Ship[] } | null {
       }
     }
 
-    // Не смогли поставить — сигнал перезапустить
     if (!placed) return null;
   }
 
@@ -113,7 +107,6 @@ export function generateFleet(): { board: Board; ships: Ship[] } {
   while (true) {
     const result = tryPlaceFleet();
     if (result) return result;
-    // Не получилось — пробуем заново (в редких случаях)
   }
 }
 
@@ -126,16 +119,13 @@ export function processShot(
 ): { newBoard: Board; newShips: Ship[]; result: ShotResult } | null {
   const cell = board[y][x];
 
-  // 1. Проверка: сюда уже стреляли?
   if (cell.state === "hit" || cell.state === "miss" || cell.state === "sunk") {
-    return null; // повторный выстрел — игнорируем
+    return null;
   }
 
-  // 2. Копия поля
   const newBoard: Board = board.map((row) => row.map((c) => ({ ...c })));
   const newShips: Ship[] = ships.map((s) => ({ ...s, cells: [...s.cells] }));
 
-  // 3. Промах
   if (cell.state === "empty" || cell.state === "unknown") {
     newBoard[y][x].state = "miss";
     return {
@@ -145,11 +135,9 @@ export function processShot(
     };
   }
 
-  // 4. Попадание
   if (cell.state === "ship") {
     newBoard[y][x].state = "hit";
 
-    // Ищем корабль, в который попали
     const ship = newShips.find((s) =>
       s.cells.some((c) => c.x === x && c.y === y)
     );
@@ -162,12 +150,10 @@ export function processShot(
       };
     }
 
-    // Проверяем, потоплен ли корабль
     const allHit = ship.cells.every((c) => newBoard[c.y][c.x].state === "hit");
 
     if (allHit) {
       ship.sunk = true;
-      // Помечаем все клетки корабля как "sunk" для красивого отображения
       ship.cells.forEach((c) => {
         newBoard[c.y][c.x].state = "sunk";
       });
@@ -178,7 +164,6 @@ export function processShot(
       };
     }
 
-    // Попал, но корабль ещё жив
     return {
       newBoard,
       newShips,
@@ -186,11 +171,58 @@ export function processShot(
     };
   }
 
-  // Сюда не должны попадать
   return null;
 }
 
 // Проверка победы
 export function isFleetDestroyed(ships: Ship[]): boolean {
   return ships.every((s) => s.sunk);
+}
+
+// Функция для установки корабля по точным координатам (для Drag&Drop)
+export function placeShipManually(
+  board: Board,
+  ships: Ship[],
+  x: number,
+  y: number,
+  size: number,
+  orientation: Orientation
+): { newBoard: Board; newShips: Ship[] } | null {
+  if (!canPlaceShip(board, x, y, size, orientation)) return null;
+
+  const newBoard = board.map(row => row.map(c => ({ ...c })));
+  const newShips = ships.map(s => ({ ...s, cells: [...s.cells] }));
+
+  const cells = [];
+  for (let i = 0; i < size; i++) {
+    const cx = orientation === "horizontal" ? x + i : x;
+    const cy = orientation === "vertical" ? y + i : y;
+    
+    newBoard[cy][cx].state = "ship";
+    newBoard[cy][cx].shipSize = size;
+    newBoard[cy][cx].shipOrientation = orientation;
+    
+    const isFirst = i === 0;
+    const isLast = i === size - 1;
+    newBoard[cy][cx].shipEdges = {
+      top: orientation === "vertical" ? isFirst : true,
+      bottom: orientation === "vertical" ? isLast : true,
+      left: orientation === "horizontal" ? isFirst : true,
+      right: orientation === "horizontal" ? isLast : true,
+    };
+    
+    cells.push({ x: cx, y: cy });
+  }
+
+  const newShip: Ship = {
+    id: `ship-${Date.now()}`,
+    size,
+    cells,
+    orientation,
+    sunk: false
+  };
+
+  newShips.push(newShip);
+
+  return { newBoard, newShips };
 }
