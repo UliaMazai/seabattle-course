@@ -36,9 +36,9 @@ export function RulesModal({ isOpen, onClose }: RulesModalProps) {
           <p>⛔ Корабли не могут касаться друг друга даже углами.</p>
           <p>💥 Попал — стреляй ещё раз. Промахнулся — ход соперника.</p>
           <p>✕ Попадание. • Промах. Закрашенный — потоплен.</p>
-          <p className="italic text-blue-700 mt-4">
+          {/* <p className="italic text-blue-700 mt-4">
             Особенности: игра против умного бота, который добивает корабли.
-          </p>
+          </p> */}
         </div>
 
         <button
