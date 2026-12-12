@@ -58,23 +58,6 @@ export const MainMenu: React.FC<MainMenuProps> = ({
           >
             Правила игры
           </button>
-
-          <div className="h-4"></div>
-
-          <button 
-            onClick={() => {
-              // @ts-ignore
-              if (window.chrome && window.chrome.webview) {
-                // @ts-ignore
-                window.chrome.webview.postMessage("close-app");
-              } else {
-                alert("Выход доступен только в десктопном приложении.");
-              }
-            }} 
-            className="px-6 py-2 bg-red-600/80 text-white rounded-xl text-lg font-bold hover:bg-red-600 transition-colors shadow-md"
-          >
-            Выйти из игры
-          </button>
         </div>
       </div>
 
